@@ -429,6 +429,23 @@
   #clave .cl-caja.error .cl-dig { border-color: #ff4d6d; color: #ff9aae; box-shadow: 0 0 12px rgba(255,77,109,.55); text-shadow: 0 0 8px #ff4d6d; }
   @keyframes clTiembla { 0%, 100% { transform: translateX(0); } 12% { transform: translateX(-12px); } 25% { transform: translateX(12px); } 38% { transform: translateX(-9px); } 50% { transform: translateX(9px); } 62% { transform: translateX(-5px); } 75% { transform: translateX(5px); } 88% { transform: translateX(-2px); } }
 
+  /* Botón de pantalla completa (abajo a la izquierda, encima de todo) */
+  #pantalla-completa {
+    position: fixed; z-index: 40; left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: 44px; height: 44px; padding: 0; margin: 0; box-sizing: border-box; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid #8e3dff; background: #0b0614; color: #f1e4ff; box-shadow: 3px 3px 0 #3b1a6b; opacity: .55;
+    transition: opacity .2s ease;
+  }
+  #pantalla-completa svg { display: block; width: 22px; height: 22px; }
+  #pantalla-completa .sale { display: none; }
+  #pantalla-completa.activa .entra { display: none; }
+  #pantalla-completa.activa .sale { display: block; }
+  @media (hover: hover) { #pantalla-completa:hover { opacity: 1; border-color: #e2b3ff; } }
+  #pantalla-completa:active { opacity: 1; transform: translate(3px, 3px); box-shadow: 0 0 0 #3b1a6b; }
+  #pantalla-completa:focus { outline: none; }
+  #pantalla-completa:focus-visible { outline: 3px solid #e2b3ff; outline-offset: 3px; }
+
   #error {
     position: fixed; left: 0; right: 0; bottom: 24px; text-align: center;
     font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #f66;
@@ -534,6 +551,10 @@
 <button id="play" type="button" aria-label="Reproducir">
   <img class="btn-normal" src="images/boton-play.svg" alt="" draggable="false">
   <img class="btn-pulsado" src="images/boton-play-pulsado.svg" alt="" draggable="false">
+</button>
+<button id="pantalla-completa" type="button" aria-label="Pantalla completa">
+  <svg class="entra" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h4v1H1v3H0zM7 0h4v4h-1V1H7zM0 7h1v3h3v1H0zM10 7h1v4H7v-1h3z"/></svg>
+  <svg class="sale" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v4H0V3h3zM7 0h1v3h3v1H7zM0 7h4v4H3V8H0zM7 7h4v1H8v3H7z"/></svg>
 </button>
 <div id="error" role="alert"></div>
 
@@ -2601,6 +2622,27 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   const programarTamano = () => { clearTimeout(temporizadorTamano); temporizadorTamano = setTimeout(alCambiarTamano, 80); };   // (al girar llegan varios avisos seguidos)
   window.addEventListener('resize', programarTamano);
   window.addEventListener('orientationchange', () => { programarTamano(); setTimeout(programarTamano, 350); });   // (algunos móviles tardan en dar el tamaño nuevo)
+
+  // ---- Botón de pantalla completa ----
+  const btnPantalla = document.getElementById('pantalla-completa');
+  const raiz = document.documentElement;
+  const pedirPantallaCompleta = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+  const enPantallaCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!pedirPantallaCompleta) btnPantalla.style.display = 'none';             // (si el navegador no lo permite, no se muestra)
+  else {
+    const pintarPantallaCompleta = () => {
+      const si = enPantallaCompleta();
+      btnPantalla.classList.toggle('activa', si);
+      btnPantalla.setAttribute('aria-label', si ? 'Salir de pantalla completa' : 'Pantalla completa');
+    };
+    btnPantalla.addEventListener('click', () => {
+      if (enPantallaCompleta()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); }
+      else { const p = pedirPantallaCompleta.call(raiz); if (p && p.catch) p.catch(() => {}); }
+      btnPantalla.blur();                                                      // (así Intro o espacio no lo vuelven a pulsar)
+    });
+    document.addEventListener('fullscreenchange', pintarPantallaCompleta);
+    document.addEventListener('webkitfullscreenchange', pintarPantallaCompleta);
+  }
 
   // ---- Pantalla de contraseña ----
   const claveEl = document.getElementById('clave');
