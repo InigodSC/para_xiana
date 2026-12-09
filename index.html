@@ -2,8 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Para Xiana</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Carretera</title>
 <style>
   /* Fuente retro "Press Start 2P" (licencia OFL), incrustada para que funcione sin internet */
   @font-face {
@@ -15,11 +19,17 @@
   :root { color-scheme: dark; }
   html, body {
     margin: 0; height: 100%; background: #000; overflow: hidden;
+    overscroll-behavior: none;                                   /* móvil: que no se recargue la página al arrastrar hacia abajo */
+    touch-action: pan-x pan-y;                                   /* móvil: sin zoom con dos dedos ni con doble toque */
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  * { -webkit-tap-highlight-color: transparent; }
   body.blanco { background: #fff; }
 
   #ascii {
     position: fixed; left: 0; top: 0; display: block;
+    touch-action: none;                                          /* en vertical se arrastra la habitación con el dedo */
     transition: filter .45s ease;
   }
   /* Con un objeto abierto, lo de atrás se desenfoca y se oscurece */
@@ -49,7 +59,7 @@
   #play .btn-pulsado { display: none; }
 
   #play.visible { opacity: 1; visibility: visible; animation: encendido 1.2s step-end; }
-  #play:hover .btn-normal { filter: brightness(1.18); }
+  @media (hover: hover) { #play:hover .btn-normal { filter: brightness(1.18); } }
 
   /* Pulsado: se cambia a la imagen oscura y el botón se hunde un poco */
   #play:active, #play.pulsado { transform: translateY(4px) scale(.96); }
@@ -80,7 +90,7 @@
   #texto {
     position: fixed; inset: 0; z-index: 5;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: env(safe-area-inset-top, 0px) 4vw env(safe-area-inset-bottom, 0px);
+    padding: env(safe-area-inset-top, 0px) max(4vw, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4vw, env(safe-area-inset-left, 0px));
     pointer-events: none;
     color: #fff;
     font-family: "Press Start 2P", ui-monospace, Menlo, Consolas, "Courier New", monospace;
@@ -104,7 +114,7 @@
   @keyframes parpadeo { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
 
   #ver-nota {
-    margin-top: 2.2em; padding: .5em 1em;
+    margin-top: 2.2em; padding: .5em 1em; min-height: 44px; min-width: 44px;
     font: inherit; font-size: 1.5em; font-weight: 700; color: #fff; background: none; border: 0;
     text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em;
     text-shadow: 2px 2px 0 rgba(0,0,0,.85);
@@ -113,7 +123,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   #ver-nota.visible { opacity: 1; pointer-events: auto; }
-  #ver-nota:hover { color: #ecd0ff; text-shadow: 0 0 6px #c653ff, 0 0 18px #a62bff, 2px 2px 0 rgba(0,0,0,.85); }
+  @media (hover: hover) { #ver-nota:hover { color: #ecd0ff; text-shadow: 0 0 6px #c653ff, 0 0 18px #a62bff, 2px 2px 0 rgba(0,0,0,.85); } }
   #ver-nota:active { transform: translateY(2px); }
   #ver-nota:focus-visible { outline: 2px solid #e2b3ff; outline-offset: 6px; }
 
@@ -126,8 +136,7 @@
     opacity: 0; visibility: hidden;
     transition: opacity .5s steps(5, end), visibility 0s linear .5s;   /* se disuelve a saltos, como un sprite */
   }
-  @media (max-width: 560px) { #nota { --c: 2px; } }
-  @media (min-width: 1700px) { #nota { --c: 4px; } }
+  /* (el tamaño de la casilla de la nota lo calcula el script según la pantalla, y se recalcula al girar el móvil) */
   #nota.visible { opacity: 1; visibility: visible; transition: opacity .5s steps(5, end), visibility 0s; }
 
   #nota .papel {
@@ -151,7 +160,7 @@
     -webkit-font-smoothing: none; font-smooth: never;
   }
   #nota.visible .papel { pointer-events: auto; transform: none; }
-  #nota.visible .papel:hover { transform: translateY(calc(var(--c) * -1)); transition-duration: .1s; transition-timing-function: steps(1, end); }
+  @media (hover: hover) { #nota.visible .papel:hover { transform: translateY(calc(var(--c) * -1)); transition-duration: .1s; transition-timing-function: steps(1, end); } }
   #nota.visible .papel:active { transform: translateY(var(--c)); transition-duration: .05s; }
   #nota.cerrada .papel { transform: translateY(calc(var(--c) * -16)); }
   #nota .papel:focus-visible { outline: calc(var(--c) * 1) solid #c653ff; outline-offset: calc(var(--c) * 3); }
@@ -161,7 +170,7 @@
   /* Cosas interactivas de la habitación: invisibles, hay que descubrirlas (solo cambia el cursor al pasar por encima) */
   #puntos { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
   .punto {
-    position: fixed; margin: 0; padding: 0; cursor: pointer;
+    position: fixed; margin: 0; padding: 0; cursor: pointer; touch-action: none;
     background: none; border: 0; appearance: none; -webkit-appearance: none;
     pointer-events: none;                                            /* no se puede pulsar hasta que la escena está completa */
     -webkit-tap-highlight-color: transparent;
@@ -194,7 +203,7 @@
   #visor .cuadro.puesta .pegatina { display: block; }
   #visor.visible .lamina { pointer-events: auto; transform: none; }
   #visor.visible .lamina.pendiente { cursor: pointer; }
-  #visor.visible .lamina.pendiente:hover { transform: translateY(calc(var(--cc) * -1)); transition-duration: .1s; transition-timing-function: steps(1, end); }
+  @media (hover: hover) { #visor.visible .lamina.pendiente:hover { transform: translateY(calc(var(--cc) * -1)); transition-duration: .1s; transition-timing-function: steps(1, end); } }
   #visor.visible .lamina.pendiente:active { transform: translateY(var(--cc)); transition-duration: .05s; }
   #visor.cerrada .lamina { transform: translateY(calc(var(--cc) * -16)); }
   #visor .lamina:focus { outline: none; }
@@ -236,7 +245,7 @@
     color: #f2f2f2; background: #4a4e57; -webkit-tap-highlight-color: transparent;
     box-shadow: inset var(--cc) var(--cc) 0 #858b98, inset calc(var(--cc) * -1) calc(var(--cc) * -1) 0 #25282f, 0 0 0 var(--cc) #14161b;
   }
-  #cd .cd-flecha:hover { background: #565b66; }
+  @media (hover: hover) { #cd .cd-flecha:hover { background: #565b66; } }
   #cd .cd-flecha:active {
     transform: translateY(var(--cc)); background: #3f434b;
     box-shadow: inset var(--cc) var(--cc) 0 #25282f, inset calc(var(--cc) * -1) calc(var(--cc) * -1) 0 #858b98, 0 0 0 var(--cc) #14161b;
@@ -290,6 +299,21 @@
   #aviso .av-cursor::after { content: ""; position: absolute; left: 0; top: .2em; width: .8em; height: 1em; background: #fff; animation: parpadeo 1s steps(1) infinite; }
   #aviso.escribiendo .av-cursor { visibility: visible; }
 
+  /* Pista (solo con el móvil en vertical): la habitación es más ancha que la pantalla y se arrastra */
+  #pista {
+    position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 6vh); z-index: 7;
+    text-align: center; padding: 0 6vw; pointer-events: none; color: #fff;
+    font-family: "Press Start 2P", ui-monospace, Menlo, Consolas, monospace; font-size: clamp(9px, 2.8vw, 14px); line-height: 2;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 10px rgba(0,0,0,.9);
+    opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s;
+  }
+  #pista.visible { opacity: 1; visibility: visible; transition: opacity .8s ease, visibility 0s; }
+  body.con-objeto #pista { opacity: 0; }
+  /* Pantallas pequeñas (móvil, en vertical o en horizontal): letra algo mayor */
+  @media (max-width: 900px), (max-height: 520px) {
+    #texto, #aviso { font-size: clamp(10px, 2.9vmin, 15px); }
+  }
+
   /* La carta: primero el sobre (se abre y sale un papel) y luego la hoja escrita, como la nota. 1 casilla = --c píxeles */
   #sobre {
     --c: 5px; --cp: 1px;                                              /* --c: casilla del sobre; --cp: casilla del papel (sale pequeño y luego crece) */
@@ -318,7 +342,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   #sobre.visible:not(.abierto) .sb-cerrado { pointer-events: auto; }
-  #sobre.visible:not(.abierto) .sb-cerrado:hover { transform: translateY(calc(var(--c) * -1)); }
+  @media (hover: hover) { #sobre.visible:not(.abierto) .sb-cerrado:hover { transform: translateY(calc(var(--c) * -1)); } }
   #sobre .sb-cerrado:focus-visible { outline: calc(var(--c) * .6) solid #c653ff; outline-offset: calc(var(--c) * 2); }
   #sobre .sb-cerrado img { width: 100%; height: 100%; }
   #sobre.abierto .sb-cerrado { display: none; }
@@ -331,7 +355,7 @@
   }
   #hoja.visible { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .5s steps(5, end), visibility 0s; }
   #hoja.instante, #hoja.instante .hj-papel { transition: none; }
-  #hoja .hj-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; outline: none; scrollbar-gutter: stable both-edges; }
+  #hoja .hj-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; outline: none; scrollbar-gutter: stable both-edges; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
   #hoja .hj-papel { position: relative; width: calc(var(--c) * 301); height: calc(var(--c) * 388); margin: calc(var(--c) * 8) auto; }
   #hoja .hj-fondo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; pointer-events: none; user-select: none; -webkit-user-drag: none; }
   #hoja .hj-texto {
@@ -355,9 +379,11 @@
     background: #ffd84a; border: calc(var(--c) * 2) solid #1d2350; box-shadow: calc(var(--c) * 2) calc(var(--c) * 2) 0 #1d2350;
     -webkit-font-smoothing: none; font-smooth: never; -webkit-tap-highlight-color: transparent;
   }
-  #hoja .resp:hover { background: #ffe680; transform: translateY(calc(var(--c) * -1)); }
+  @media (hover: hover) { #hoja .resp:hover { background: #ffe680; transform: translateY(calc(var(--c) * -1)); } }
   #hoja .resp:active { background: #f5c52b; transform: translate(calc(var(--c) * 2), calc(var(--c) * 2)); box-shadow: none; }
   #hoja .resp:focus-visible { outline: calc(var(--c) * 1) solid #c653ff; outline-offset: calc(var(--c) * 3); }
+  #hoja .resp { position: relative; }
+  @media (pointer: coarse) { #hoja .resp::before { content: ""; position: absolute; inset: -8px; } }       /* el dedo es más grande que el ratón */
   #hoja .resp.nuevo { animation: botonAparece .5s steps(5, end) backwards; }                       /* el segundo "Si" aparece a saltos */
   @keyframes botonAparece { from { opacity: 0; transform: translateY(calc(var(--c) * 3)); } to { opacity: 1; transform: none; } }
   #hoja .hj-polvo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; pointer-events: none; image-rendering: pixelated; }
@@ -372,10 +398,11 @@
   /* Pantalla de contraseña: negra, con un teclado numérico en pixel art */
   #clave {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #000;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); box-sizing: border-box;
     transition: opacity .9s ease, visibility 0s linear .9s;
   }
   #clave.fuera { opacity: 0; visibility: hidden; pointer-events: none; }
-  #clave .cl-caja { --k: clamp(52px, 13vmin, 78px); display: flex; flex-direction: column; align-items: center; gap: calc(var(--k) * .6); }
+  #clave .cl-caja { --k: clamp(34px, min(16vmin, 14vh, 17vw), 78px); display: flex; flex-direction: column; align-items: center; gap: calc(var(--k) * .6); }
   #clave .cl-pantalla { display: flex; gap: calc(var(--k) * .1); }
   #clave .cl-dig {
     width: calc(var(--k) * .6); height: calc(var(--k) * .78); box-sizing: border-box; display: flex; align-items: center; justify-content: center;
@@ -395,7 +422,7 @@
     -webkit-font-smoothing: none; font-smooth: never; -webkit-tap-highlight-color: transparent;
   }
   #clave .cl-teclas button.peq { font-size: calc(var(--k) * .22); }
-  #clave .cl-teclas button:hover { border-color: #e2b3ff; background: #170a2a; box-shadow: 4px 4px 0 #3b1a6b, 0 0 16px rgba(198,83,255,.6); }
+  @media (hover: hover) { #clave .cl-teclas button:hover { border-color: #e2b3ff; background: #170a2a; box-shadow: 4px 4px 0 #3b1a6b, 0 0 16px rgba(198,83,255,.6); } }
   #clave .cl-teclas button:active, #clave .cl-teclas button.pulsada { transform: translate(4px, 4px); box-shadow: 0 0 0 #3b1a6b, 0 0 14px rgba(198,83,255,.55); background: #240f42; }
   #clave .cl-teclas button:focus-visible { outline: 3px solid #e2b3ff; outline-offset: 3px; }
   #clave .cl-caja.error .cl-pantalla { animation: clTiembla .45s steps(9, end); }
@@ -450,6 +477,8 @@
 <div id="nota" lang="gl">
   <button type="button" class="papel" aria-label="Pechar a nota"><img src="images/nota.svg" alt="" draggable="false"><span id="texto-nota"></span></button>
 </div>
+
+<div id="pista" lang="gl" aria-hidden="true">&lt; Arrastra para mirar arredor &gt;</div>
 
 <div id="aviso" lang="gl" aria-live="polite"><p><span class="av-escrito" aria-hidden="true"></span><span class="av-cursor" aria-hidden="true"></span><span class="av-resto" aria-hidden="true"></span></p></div>
 
@@ -535,6 +564,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     // 200 = suave, 320 = detallado, 400+ = muy fino (más carga para el navegador).
     COLUMNAS: 320,
     ANCHO_CELDA_MIN: 3,       // tamaño mínimo de carácter en píxeles del dispositivo
+    CELDAS_MAX: 48000,        // máximo de caracteres en pantalla (móvil en vertical: los caracteres se agrandan para no pasar de aquí y que vaya fluido)
 
     // Caracteres disponibles. Se ordenan solos por la "tinta" que ocupan.
     CARACTERES: ' .\'`,:;-_~"^!i><+=*/\\|()[]{}?1lIrtfjxnuvczXYUJCLQ0OZmwqpdbkhao#MW&8%B@$',
@@ -579,6 +609,11 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     IMAGEN_RELLENAR: false,   // false = la foto se ve entera, con recuadros negros a los lados (caracteres del mismo tamaño que en los vídeos); true = ocupa toda la pantalla y se recorta
     IMAGEN_ENCUADRE_Y: 0.4,   // solo si IMAGEN_RELLENAR es true: la foto es 4:3 y se recorta arriba/abajo (0 = solo abajo, 0.5 = por igual, 1 = solo arriba)
     IMAGEN_SATURACION: 1.15,  // saturación de los colores solo en la habitación (1 = como la foto; los vídeos usan SATURACION)
+    // Móvil en vertical: la foto (apaisada) entera quedaría diminuta, así que llena la altura de la pantalla y se arrastra con el dedo a los lados.
+    // Se activa cuando la pantalla es más alta que ancha (ancho/alto menor que este número). Pon 0 para no usarlo nunca.
+    HAB_VERTICAL_ASPECTO: 1,
+    HAB_VERTICAL_INICIO: 0.25, // por dónde empieza la vista (0 = borde izquierdo de la foto, 1 = borde derecho)
+    HAB_PISTA_MS: 6000,        // lo que se ve la pista "Arrastra para mirar arredor"
 
     // Cosas interactivas de la habitación. Posición y tamaño como fracción de la foto (0 a 1):
     // x, y = esquina de arriba a la izquierda; w, h = ancho y alto. Cada una brilla en morado, latiendo.
@@ -690,6 +725,19 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
 
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const suave = x => x * x * (3 - 2 * x);
+  const esTactil = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+
+  // Tamaño de la casilla del pixel art (en píxeles CSS). d = lo que cabría en la pantalla. En pantallas grandes: píxeles enteros (como siempre);
+  // en las pequeñas (móvil): pasos de 1 píxel REAL del dispositivo, así cada casilla ocupa un número entero de píxeles físicos y se ve nítida.
+  const casilla = (d, tope) => {
+    const r = window.devicePixelRatio || 1;
+    const c = d >= 3 ? Math.floor(d) : Math.floor(d * r) / r;
+    return Math.max(1 / r, tope ? Math.min(tope, c) : c);
+  };
+  const tope4 = () => (innerWidth >= 1700 ? 4 : 3);
+  const casillaNota = () => casilla(Math.min(innerWidth * 0.92 / 149, innerHeight * 0.92 / 134), tope4());
+  const casillaSobre = () => casilla(Math.min(innerWidth * 0.92 / 126, innerHeight * 0.92 / 127), 4);
+  const casillaHoja = () => casilla(innerWidth * (esTactil ? 0.98 : 0.94) / 301, tope4());
 
   let W, H, dpr, cw, ch, cols, filas, pxW, pxH;
   let habitacionPintada = false;        // la imagen fija se pinta una vez y se reutiliza
@@ -745,6 +793,8 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
 
     cw = Math.max(CFG.ANCHO_CELDA_MIN, Math.round(Wp / CFG.COLUMNAS));
     ch = Math.round(cw / 0.6 * 1.1);
+    // Pantallas altas (móvil en vertical): con tantos caracteres iría a tirones; se agrandan hasta no pasar del máximo
+    while (Math.ceil(Wp / cw) * Math.ceil(Hp / ch) > CFG.CELDAS_MAX) { cw++; ch = Math.round(cw / 0.6 * 1.1); }
     cols = Math.ceil(Wp / cw);
     filas = Math.ceil(Hp / ch);
     pxW = cols * cw; pxH = filas * ch;
@@ -765,8 +815,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     habitacionPintada = false;                             // al cambiar el tamaño hay que volver a pintarla
     prepararCaracteres();
   }
-  window.addEventListener('resize', medir);
-  medir();
+  medir();                                // (al girar o cambiar el tamaño, se vuelve a medir: ver alCambiarTamano, más abajo)
 
   // ---- Vídeos ----
   const vid18 = document.getElementById('fuente18');
@@ -827,6 +876,9 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   // Imagen de la habitación. Como no se mueve, se lee una sola vez.
   // Por defecto se ve ENTERA y centrada, con recuadros negros a los lados: los caracteres tienen el mismo
   // tamaño que en los vídeos (la misma rejilla), así que la imagen solo usa las columnas que le tocan.
+  // En vertical (móvil) la foto llena la altura y se arrastra a los lados: vista.x = 0 (borde izquierdo) .. 1 (borde derecho)
+  const vista = { x: CFG.HAB_VERTICAL_INICIO, anim: 0 };
+  const habPanoramica = () => !CFG.IMAGEN_RELLENAR && CFG.HAB_VERTICAL_ASPECTO > 0 && pxW / pxH < CFG.HAB_VERTICAL_ASPECTO;
   const imgHabitacion = new Image();
   const imgHabitacionCara = new Image();                         // la misma habitación con la pegatina en el póster
   const imgHabitacionCarta = new Image();                        // con el sobre en la mesa
@@ -844,17 +896,18 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   function muestrearImagen(img) {
     img = img || imgHabitacion;
     if (!img.complete || !img.naturalWidth) return null;
-    const clave = [cols, filas, pxW, pxH, CFG.IMAGEN_RELLENAR].join('x');
+    const pano = habPanoramica(), fx = pano ? vista.x : 0.5;
+    const clave = [cols, filas, pxW, pxH, CFG.IMAGEN_RELLENAR, pano ? fx.toFixed(4) : ''].join('x');
     const guardado = cachePx.get(img);
     if (guardado && guardado.clave === clave) return guardado.px;
     const iw = img.naturalWidth, ih = img.naturalHeight;
     mctx.clearRect(0, 0, cols, filas);
-    if (CFG.IMAGEN_RELLENAR) {                                   // ocupa toda la pantalla y se recorta
+    if (CFG.IMAGEN_RELLENAR || pano) {                           // ocupa toda la pantalla y se recorta (en vertical, según por dónde se haya arrastrado)
       const aspecto = pxW / pxH;
       let sw, sh;
       if (iw / ih > aspecto) { sh = ih; sw = ih * aspecto; }
       else { sw = iw; sh = iw / aspecto; }
-      mctx.drawImage(img, (iw - sw) / 2, (ih - sh) * CFG.IMAGEN_ENCUADRE_Y, sw, sh, 0, 0, cols, filas);
+      mctx.drawImage(img, (iw - sw) * fx, (ih - sh) * CFG.IMAGEN_ENCUADRE_Y, sw, sh, 0, 0, cols, filas);
     } else {                                                     // entera, centrada, con recuadros negros
       const esc = Math.min(pxW / iw, pxH / ih);
       const anchoC = Math.min(cols, Math.round(iw * esc / cw));  // columnas y filas que ocupa, en casillas de carácter
@@ -901,7 +954,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     }
     return salidaLluvia;
   }
-  const areaV18 = () => (CFG.V18_RELLENAR ? AREA_V18 : null);
+  const areaV18 = () => ((CFG.V18_RELLENAR || pxW / pxH < 0.8) ? AREA_V18 : null);     // en vertical (móvil) se recortan las bandas negras: la zona útil ya es vertical
 
   // ---- Pintar como ASCII las columnas [xDesde, xHasta) de la pantalla.
   // La columna x de la pantalla toma la columna (x - desp) del vídeo.
@@ -998,8 +1051,9 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
 
   function estallar(c) {
     const asp = cw / ch;                                         // las casillas son más altas que anchas: se compensa para que el estallido salga redondo
+    const B = Math.min(filas, cols * asp);                        // tamaño de referencia: la altura, salvo en vertical (móvil), donde manda el ancho
     const tipo = elige(['peonia', 'peonia', 'anillo', 'sauce', 'doble']);
-    const R = filas * azar(0.26, 0.40);                          // radio final, en filas
+    const R = B * azar(0.26, 0.40);                          // radio final, en filas
     const [c1, c2] = c.pal;
     const nube = (n, radio, col1, col2, vida, o) => {
       for (let i = 0; i < n; i++) {
@@ -1010,11 +1064,11 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
       }
     };
     const n = Math.round(R * 7.5);
-    if (tipo === 'peonia') nube(n, R, c1, c2, 1.7, { k: 2.3, g: filas * 0.22, crep: Math.random() < 0.5 });
-    else if (tipo === 'anillo') nube(Math.round(n * 0.7), R, c1, c2, 1.6, { k: 2.4, g: filas * 0.16, anillo: true });
-    else if (tipo === 'sauce') nube(Math.round(n * 0.8), R * 0.9, [255, 225, 140], [255, 150, 40], 2.9, { k: 1.25, g: filas * 0.30 });
-    else { nube(Math.round(n * 0.6), R, c1, c2, 1.7, { k: 2.3, g: filas * 0.2 }); nube(Math.round(n * 0.45), R * 0.55, [255, 255, 255], c1, 1.4, { k: 2.4, g: filas * 0.2, anillo: true }); }
-    fuegos.destellos.push({ x: c.x, y: c.y, t: 0, vida: 0.4, r: filas * 0.32 });
+    if (tipo === 'peonia') nube(n, R, c1, c2, 1.7, { k: 2.3, g: B * 0.22, crep: Math.random() < 0.5 });
+    else if (tipo === 'anillo') nube(Math.round(n * 0.7), R, c1, c2, 1.6, { k: 2.4, g: B * 0.16, anillo: true });
+    else if (tipo === 'sauce') nube(Math.round(n * 0.8), R * 0.9, [255, 225, 140], [255, 150, 40], 2.9, { k: 1.25, g: B * 0.30 });
+    else { nube(Math.round(n * 0.6), R, c1, c2, 1.7, { k: 2.3, g: B * 0.2 }); nube(Math.round(n * 0.45), R * 0.55, [255, 255, 255], c1, 1.4, { k: 2.4, g: B * 0.2, anillo: true }); }
+    fuegos.destellos.push({ x: c.x, y: c.y, t: 0, vida: 0.4, r: B * 0.32 });
     sonidoEstallido(azar(0.55, 1), ((c.x / cols) * 2 - 1) * 0.8);
   }
 
@@ -1447,6 +1501,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   const notaCaja = document.getElementById('nota');
   const notaPapel = notaCaja.querySelector('.papel');
   document.getElementById('texto-nota').textContent = CFG.TEXTO_NOTA;
+  notaCaja.style.setProperty('--c', casillaNota() + 'px');
 
   // "Ver a nota": el texto y el botón se desvanecen y aparece la nota de papel
   btnVerNota.addEventListener('click', () => {
@@ -1479,7 +1534,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'punto';
     b.setAttribute('aria-label', pt.etiqueta);
-    b.addEventListener('click', () => abrirVisor(pt));
+    b.addEventListener('click', () => { if (performance.now() - ultimoArrastre < 400) return; abrirVisor(pt); });     // (si se estaba arrastrando, no es un toque)
     contPuntos.appendChild(b);
     return b;
   });
@@ -1488,9 +1543,9 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   function geometriaFoto() {
     const iw = imgHabitacion.naturalWidth, ih = imgHabitacion.naturalHeight;
     if (!iw) return null;
-    if (CFG.IMAGEN_RELLENAR) {
+    if (CFG.IMAGEN_RELLENAR || habPanoramica()) {
       const e = Math.max(pxW / iw, pxH / ih);
-      const sx = (iw - pxW / e) / 2, sy = (ih - pxH / e) * CFG.IMAGEN_ENCUADRE_Y;
+      const sx = (iw - pxW / e) * (habPanoramica() ? vista.x : 0.5), sy = (ih - pxH / e) * CFG.IMAGEN_ENCUADRE_Y;
       return { left: -sx * e / dpr, top: -sy * e / dpr, width: iw * e / dpr, height: ih * e / dpr };
     }
     const esc = Math.min(pxW / iw, pxH / ih);
@@ -1502,18 +1557,66 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   function colocarPuntos() {
     const g = geometriaFoto();
     if (!g) return;
+    const MIN = 44;                                              // una zona más pequeña que un dedo cuesta de acertar: se agranda por los dos lados
     CFG.PUNTOS.forEach((pt, i) => {
       const b = botonesPuntos[i];
-      b.style.left = (g.left + pt.x * g.width) + 'px';
-      b.style.top = (g.top + pt.y * g.height) + 'px';
-      b.style.width = (pt.w * g.width) + 'px';
-      b.style.height = (pt.h * g.height) + 'px';
+      let l = g.left + pt.x * g.width, t = g.top + pt.y * g.height, w = pt.w * g.width, h = pt.h * g.height;
+      if (w < MIN) { l -= (MIN - w) / 2; w = MIN; }
+      if (h < MIN) { t -= (MIN - h) / 2; h = MIN; }
+      b.style.left = l + 'px'; b.style.top = t + 'px'; b.style.width = w + 'px'; b.style.height = h + 'px';
     });
   }
-  window.addEventListener('resize', colocarPuntos);
+
+  // ---- Móvil en vertical: la habitación se arrastra a los lados ----
+  const pistaEl = document.getElementById('pista');
+  let arrastre = null, ultimoArrastre = 0, pistaMostrada = false;
+  const puedeArrastrar = () => habPanoramica() && (fase === 'habitacion' || fase === 'habitacionEntra') && !bloqueoEvento && !finalIniciado
+    && !document.body.classList.contains('con-objeto');
+  function ocultarPista() { pistaEl.classList.remove('visible'); }
+  function mostrarPista() {
+    if (pistaMostrada || !habPanoramica()) return;
+    pistaMostrada = true; pistaEl.classList.add('visible'); setTimeout(ocultarPista, CFG.HAB_PISTA_MS);
+  }
+  function irA(x, ms) {                                          // mueve la vista suavemente (también la usa la carta, para enseñar el sobre)
+    cancelAnimationFrame(vista.anim);
+    const x0 = vista.x, t0 = performance.now();
+    const paso = (ahora) => {
+      const q = clamp((ahora - t0) / ms);
+      vista.x = x0 + (x - x0) * suave(q);
+      habitacionPintada = false; colocarPuntos();
+      vista.anim = q < 1 ? requestAnimationFrame(paso) : 0;
+    };
+    vista.anim = requestAnimationFrame(paso);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (!puedeArrastrar() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    cancelAnimationFrame(vista.anim); vista.anim = 0;
+    arrastre = { id: e.pointerId, x: e.clientX, x0: vista.x, mov: false };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const dx = e.clientX - arrastre.x;
+    if (!arrastre.mov && Math.abs(dx) < 8) return;                // un toque con el dedo tiembla: hasta 8 px sigue siendo un toque
+    arrastre.mov = true;
+    const g = geometriaFoto(), rango = g ? g.width - innerWidth : 0;
+    if (rango > 0) { vista.x = clamp(arrastre.x0 - dx / rango); habitacionPintada = false; colocarPuntos(); }
+    ocultarPista();
+  });
+  const finArrastre = (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    if (arrastre.mov) ultimoArrastre = performance.now();         // lo que venga justo después no es un toque
+    arrastre = null;
+  };
+  document.addEventListener('pointerup', finArrastre);
+  document.addEventListener('pointercancel', finArrastre);
+  document.addEventListener('keydown', (e) => {                  // (con el teclado, por si la ventana es estrecha)
+    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !puedeArrastrar()) return;
+    vista.x = clamp(vista.x + (e.key === 'ArrowRight' ? 0.08 : -0.08)); habitacionPintada = false; colocarPuntos();
+  });
 
   function mostrarPuntos() {
     colocarPuntos();
+    mostrarPista();
     botonesPuntos.forEach((b, i) => { if (!CFG.PUNTOS[i].oculto) b.classList.add('visible'); });
   }
 
@@ -1526,7 +1629,17 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   let cCelda = 4;                       // píxeles por casilla del visor
   let temporizadoresPegatina = [];
 
-  // Al pulsar el póster: aparece la imagen en pixel art, lo más grande que quepa y con casillas de tamaño entero
+  // La imagen del cartel: lo más grande que quepa y con casillas de tamaño entero (también se vuelve a calcular al girar el móvil)
+  function ajustarVisor() {
+    const W = fotoEl.naturalWidth, H = fotoEl.naturalHeight;
+    if (!W) return;
+    cCelda = casilla(Math.min(innerWidth * 0.92 / W, innerHeight * 0.92 / H));
+    visor.style.setProperty('--cc', cCelda + 'px');
+    lamina.style.width = (cCelda * W) + 'px';
+    lamina.style.height = (cCelda * H) + 'px';
+  }
+
+  // Al pulsar el póster: aparece la imagen en pixel art
   function abrirVisor(pt) {
     if (bloqueoEvento) return;                                       // mientras llega la carta no se puede abrir nada
     if (pt.abre === 'reproductor') { abrirReproductor(pt); return; }
@@ -1535,12 +1648,8 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     puntoAbierto = pt;
     const est = estado(pt);
     const mostrar = () => {
-      const W = fotoEl.naturalWidth, H = fotoEl.naturalHeight;
-      if (!W) return;
-      cCelda = Math.max(2, Math.floor(Math.min(innerWidth * 0.92 / W, innerHeight * 0.92 / H)));
-      visor.style.setProperty('--cc', cCelda + 'px');
-      lamina.style.width = (cCelda * W) + 'px';
-      lamina.style.height = (cCelda * H) + 'px';
+      if (!fotoEl.naturalWidth) return;
+      ajustarVisor();
       if (pt.pegatina) {                                         // la pegatina: en su sitio, y visible si ya está puesta
         const g = pt.pegatina;
         pegatinaEl.src = g.imagen;
@@ -1655,8 +1764,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   function abrirSobre() {
     if (bloqueoEvento) return;
     if (hojaEl.classList.contains('visible')) return;          // la carta ya está abierta
-    const c = Math.max(2, Math.min(4, Math.floor(Math.min(innerWidth * 0.92 / 126, innerHeight * 0.92 / 127))));
-    sobreEl.style.setProperty('--c', c + 'px');
+    sobreEl.style.setProperty('--c', casillaSobre() + 'px');
     sobreEl.classList.remove('abierto', 'saliendo');
     sobreEl.querySelector('.sb-papel').style.visibility = '';
     sobreToken++;
@@ -1673,8 +1781,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     window.dispatchEvent(new CustomEvent('accion:carta-abierta'));
   }
   function entregarHoja() {
-    const w = innerWidth;
-    const cf = Math.max(2, Math.min(w >= 1700 ? 4 : 3, Math.floor(w * 0.94 / 301)));         // tamaño de lectura (casilla en píxeles)
+    const cf = casillaHoja();                                                                   // tamaño de lectura (casilla en píxeles; en el móvil en vertical, el papel llena el ancho)
     const r = sobreEl.querySelector('.sb-papel').getBoundingClientRect();                    // dónde está el papel ahora mismo
     const sc = hojaEl.querySelector('.hj-scroll'), hp = hojaEl.querySelector('.hj-papel');
     hojaEl.classList.remove('listo'); hojaEl.classList.add('instante');
@@ -1695,6 +1802,20 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
       hojaEl.classList.remove('instante');
       window.dispatchEvent(new CustomEvent('accion:carta-hoja'));
     }, 220 * pasos.length + 300);
+  }
+  // Al girar el móvil (o cambiar el tamaño de la ventana) con algo abierto: se vuelve a calcular el tamaño
+  function ajustarHoja() {
+    const c = casillaHoja(), sc = hojaEl.querySelector('.hj-scroll'), hp = hojaEl.querySelector('.hj-papel');
+    const prop = sc.scrollHeight > 0 ? sc.scrollTop / sc.scrollHeight : 0;                   // se queda por donde iba leyendo
+    hojaEl.style.setProperty('--c', c + 'px'); hp.style.marginTop = (8 * c) + 'px';
+    sc.scrollTop = prop * sc.scrollHeight;
+  }
+  function reajustarObjetos() {
+    notaCaja.style.setProperty('--c', casillaNota() + 'px');
+    if (visor.classList.contains('visible')) ajustarVisor();
+    if (cd.classList.contains('visible')) { ajustarCD(); pintarPantallaCD(); }
+    if (sobreEl.classList.contains('visible') && !sobreEl.classList.contains('saliendo')) sobreEl.style.setProperty('--c', casillaSobre() + 'px');
+    if (hojaEl.classList.contains('listo')) ajustarHoja();
   }
   function cerrarSobre() {
     if (!sobreEl.classList.contains('visible') || sobreEl.classList.contains('abierto')) return;   // abierta: no se cierra
@@ -2202,11 +2323,13 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
   cdBarra.addEventListener('pointercancel', () => { arrastrandoVol = false; });
   cdAltavoz.addEventListener('click', () => fijarVolumen(nivelVol > 0 ? 0 : (nivelAntesDeSilenciar || 5)));   // silenciar / recuperar el volumen anterior
 
+  function ajustarCD() {
+    const W = 119, H = 76 + 4 + 22 + 4 + 11;                        // tamaño en casillas: el discman, el panel y el volumen
+    cd.style.setProperty('--cc', casilla(Math.min(innerWidth * 0.92 / W, innerHeight * 0.92 / H)) + 'px');
+  }
   function abrirReproductor(pt) {
     if (bloqueoEvento) return;
-    const W = 119, H = 76 + 4 + 22 + 4 + 11;                        // tamaño en casillas: el discman, el panel y el volumen
-    const c = Math.max(2, Math.floor(Math.min(innerWidth * 0.92 / W, innerHeight * 0.92 / H)));
-    cd.style.setProperty('--cc', c + 'px');
+    ajustarCD();
     pintarPantallaCD(); pintarVolumen();
     cd.classList.remove('cerrada'); cd.classList.add('visible');
     cd.querySelector('.cd-sig').focus({ preventScroll: true });
@@ -2306,6 +2429,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     window.dispatchEvent(new CustomEvent('accion:carta-silencio'));
     setTimeout(() => {
       sonidoTimbre();                                                             // ding dong
+      if (habPanoramica()) irA(1, 1100);                                          // (móvil en vertical: la vista va hacia la mesa, para ver llegar el sobre)
       setTimeout(() => {
         habitacionConCarta = true; irAHabitacion();                               // el sobre aparece con un fundido
         setTimeout(() => {                                                        // cuando ya está, se escribe el aviso
@@ -2358,7 +2482,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     contextoAudio();
     prepararSonidoTeclas();
     if (ctxTeclas && ctxTeclas.state === 'suspended') ctxTeclas.resume();
-    [audioLluvia, audioNota, audioTren, audioEnCasa].forEach(a => {
+    [audioLluvia, audioNota, audioTren, audioEnCasa, audioFinal].forEach(a => {
       a.muted = true;
       const p = a.play();
       const listo = () => { a.pause(); a.currentTime = 0; a.muted = false; };
@@ -2394,6 +2518,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     errorBox.style.display = 'block';
   }
   [video, vid18, vid13].forEach(v => v.addEventListener('error', mostrarError));
+  window.addEventListener('error', (e) => { errorBox.textContent = 'Error: ' + (e.message || e.type) + (e.lineno ? ' (línea ' + e.lineno + ')' : ''); errorBox.style.display = 'block'; });
 
   // Los vídeos vienen incrustados en el propio HTML (base64) y se convierten en
   // "blobs" locales: así el navegador deja leer sus píxeles aunque abras el archivo
@@ -2435,6 +2560,47 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
     if (p && p.then) p.then(empezar, empezar); else empezar();
   }
 
+
+  // ---- Móvil: primer toque, segundo plano, pantalla encendida y giro ----
+  // Si la página pasa a segundo plano (se bloquea el móvil, se cambia de app...), se para el sonido y los vídeos, y vuelven al regresar
+  const medios = [...new Set([audioLluvia, audioNota, audioTren, audioEnCasa, audioIntro, audioFinal, ...pistas.map(p => p.audio)])];
+  const videosTodos = [video, vid18, vid13, vid15, vid3, vidFuegos];
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      medios.forEach(a => { a._reanudar = !a.paused && !a.ended; if (a._reanudar) a.pause(); });
+      videosTodos.forEach(v => { v._reanudar = !v.paused; });
+      if (ctxTeclas && ctxTeclas.state === 'running') ctxTeclas.suspend().catch(() => {});
+    } else {
+      contextoAudio();
+      medios.forEach(a => { if (a._reanudar) { a._reanudar = false; const p = a.play(); if (p && p.catch) p.catch(() => {}); } });
+      videosTodos.forEach(v => { if (v._reanudar && v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } v._reanudar = false; });
+      if (claveLista) pedirPantallaEncendida();
+    }
+  });
+
+  // Que el móvil no apague la pantalla mientras dura la experiencia (solo con https o localhost; si no se puede, no pasa nada)
+  let pantallaEncendida = null;
+  async function pedirPantallaEncendida() {
+    try {
+      if (!navigator.wakeLock || pantallaEncendida) return;
+      pantallaEncendida = await navigator.wakeLock.request('screen');
+      pantallaEncendida.addEventListener('release', () => { pantallaEncendida = null; });
+    } catch (e) { pantallaEncendida = null; }
+  }
+
+  // Girar el móvil (o cambiar el tamaño de la ventana), en cualquier momento: se vuelve a medir la rejilla de caracteres y se recolocan las cosas
+  let tamanoPrevio = [innerWidth, innerHeight, window.devicePixelRatio], temporizadorTamano = 0;
+  function alCambiarTamano() {
+    const act = [innerWidth, innerHeight, window.devicePixelRatio];
+    if (act.every((v, i) => v === tamanoPrevio[i])) return;
+    tamanoPrevio = act;
+    medir();
+    colocarPuntos();
+    reajustarObjetos();
+  }
+  const programarTamano = () => { clearTimeout(temporizadorTamano); temporizadorTamano = setTimeout(alCambiarTamano, 80); };   // (al girar llegan varios avisos seguidos)
+  window.addEventListener('resize', programarTamano);
+  window.addEventListener('orientationchange', () => { programarTamano(); setTimeout(programarTamano, 350); });   // (algunos móviles tardan en dar el tamaño nuevo)
 
   // ---- Pantalla de contraseña ----
   const claveEl = document.getElementById('clave');
@@ -2481,6 +2647,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA = "data:image/jpeg;base64,/9j/4AAQSkZJRgAB
         claveLista = true;
         claveEl.classList.add('fuera');                                           // la pantalla negra se funde...
         iniciarCoche();                                                           // ...entra el ruido del coche (ya hay interacción: el navegador deja sonar)
+        pedirPantallaEncendida();                                                 // (el móvil no apaga la pantalla mientras dura)
         if (arranquePedido || video.readyState >= 2) arrancar();                  // ...y empieza lo de siempre
       }, 700);
     } else {
