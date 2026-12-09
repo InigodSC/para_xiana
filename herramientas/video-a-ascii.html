@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vídeo a ASCII</title>
+<style>
+  :root { --fondo: #0b0910; --panel: #17131f; --borde: #2b1d36; --texto: #e9e2d0; --suave: #a79fb4; --acento: #8f6bd8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  header { padding: 14px 16px 6px; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: .04em; }
+  header p { margin: 4px 0 0; color: var(--suave); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; padding: 10px 16px 16px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  .lienzo { background: #000; border: 1px solid var(--borde); display: flex; align-items: center; justify-content: center; min-height: 240px; }
+  canvas { max-width: 100%; height: auto; display: block; }
+  .panel { background: var(--panel); border: 1px solid var(--borde); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  label { display: grid; gap: 3px; color: var(--suave); }
+  label span { display: flex; justify-content: space-between; }
+  label b { color: var(--texto); font-weight: normal; }
+  input[type=range] { width: 100%; accent-color: var(--acento); }
+  select, button, input[type=file] { font: inherit; }
+  select { background: #000; color: var(--texto); border: 1px solid var(--borde); padding: 4px; }
+  button { background: var(--acento); color: #fff; border: 0; padding: 8px 10px; cursor: pointer; }
+  button.sec { background: #2b1d36; }
+  button:disabled { opacity: .45; cursor: default; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fila button { flex: 1; }
+  #estado { color: var(--suave); min-height: 1.4em; }
+  .archivo { border: 1px dashed var(--borde); padding: 10px; text-align: center; cursor: pointer; color: var(--suave); }
+  .archivo:hover { border-color: var(--acento); color: var(--texto); }
+</style>
+</head>
+<body>
+<header>
+  <h1>VÍDEO A ASCII</h1>
+  <p>Elige un vídeo: se ve en ASCII de colores, igual que en la página. Puedes grabarlo (.webm) o guardar un fotograma (.png).</p>
+</header>
+<main>
+  <div class="lienzo"><canvas id="cv" width="1280" height="720"></canvas></div>
+  <div class="panel">
+    <label class="archivo" for="archivo">📂 Elegir vídeo…<input id="archivo" type="file" accept="video/*" hidden></label>
+    <div class="fila">
+      <button id="play" disabled>▶ Reproducir</button>
+      <button id="grabar" class="sec" disabled>● Grabar</button>
+    </div>
+    <button id="foto" class="sec" disabled>Guardar fotograma (.png)</button>
+    <label><span>Tamaño de salida</span>
+      <select id="tam">
+        <option value="854x480">854 × 480</option>
+        <option value="1280x720" selected>1280 × 720</option>
+        <option value="1920x1080">1920 × 1080</option>
+        <option value="720x1280">720 × 1280 (vertical)</option>
+        <option value="1080x1080">1080 × 1080 (cuadrado)</option>
+      </select></label>
+    <label><span>Columnas (detalle) <b id="vCol"></b></span><input id="col" type="range" min="80" max="400" step="10" value="240"></label>
+    <label><span>Contraste <b id="vCon"></b></span><input id="con" type="range" min="0.6" max="2.5" step="0.05" value="1.4"></label>
+    <label><span>Gamma (sombras) <b id="vGam"></b></span><input id="gam" type="range" min="0.3" max="1.5" step="0.05" value="0.7"></label>
+    <label><span>Saturación <b id="vSat"></b></span><input id="sat" type="range" min="0" max="4" step="0.1" value="2.2"></label>
+    <label><span>Brillo mínimo del color <b id="vBri"></b></span><input id="bri" type="range" min="0" max="1" step="0.05" value="0.3"></label>
+    <label><span>Umbral de negro <b id="vUmb"></b></span><input id="umb" type="range" min="0" max="0.4" step="0.01" value="0.10"></label>
+    <div id="estado">Sin vídeo.</div>
+  </div>
+</main>
+<video id="vid" playsinline hidden></video>
+<script>
+(() => {
+  // Los mismos caracteres y el mismo color que en la página (CFG.CARACTERES, CONTRASTE, GAMMA, SATURACION, BRILLO_MIN, UMBRAL_NEGRO)
+  const CARACTERES = ' .\'`,:;-_~"^!i><+=*/\\|()[]{}?1lIrtfjxnuvczXYUJCLQ0OZmwqpdbkhao#MW&8%B@$';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const vid = $('vid');
+  const muestra = document.createElement('canvas'), mctx = muestra.getContext('2d', { willReadFrequently: true });
+  const P = {};
+  let cw, ch, cols, filas, pxW, pxH, imagen, buf32, mascaras = [], LUT = new Uint16Array(256);
+  let grabador = null, trozos = [], nombre = 'video';
+  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+
+  function leer() {
+    P.cols = +$('col').value; P.con = +$('con').value; P.gam = +$('gam').value;
+    P.sat = +$('sat').value; P.bri = +$('bri').value; P.umb = +$('umb').value;
+    $('vCol').textContent = P.cols; $('vCon').textContent = P.con.toFixed(2); $('vGam').textContent = P.gam.toFixed(2);
+    $('vSat').textContent = P.sat.toFixed(1); $('vBri').textContent = P.bri.toFixed(2); $('vUmb').textContent = P.umb.toFixed(2);
+  }
+  function prepararCaracteres() {                                       // cada carácter a su tamaño de celda, ordenados por la tinta que ocupan
+    const t = document.createElement('canvas'); t.width = cw; t.height = ch;
+    const c = t.getContext('2d', { willReadFrequently: true });
+    const lista = [];
+    for (const car of new Set(CARACTERES)) {
+      c.clearRect(0, 0, cw, ch); c.fillStyle = '#fff';
+      c.font = `bold ${cw / 0.6}px ui-monospace, Menlo, Consolas, "Courier New", monospace`;
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(car, cw / 2, ch / 2);
+      const d = c.getImageData(0, 0, cw, ch).data, m = new Uint8Array(cw * ch); let tinta = 0;
+      for (let i = 0; i < m.length; i++) { m[i] = d[i * 4 + 3]; tinta += m[i]; }
+      lista.push({ m, tinta });
+    }
+    lista.sort((a, b) => a.tinta - b.tinta);
+    const max = lista[lista.length - 1].tinta || 1;
+    mascaras = lista.map(g => g.m);
+    const cob = lista.map(g => g.tinta / max);
+    let k = 0;
+    for (let v = 0; v < 256; v++) {
+      const o = v / 255;
+      while (k < cob.length - 1 && Math.abs(cob[k + 1] - o) <= Math.abs(cob[k] - o)) k++;
+      LUT[v] = k;
+    }
+  }
+  function medir() {
+    const [W, H] = $('tam').value.split('x').map(Number);
+    cw = Math.max(2, Math.round(W / P.cols)); ch = Math.round(cw / 0.6 * 1.1);
+    cols = Math.ceil(W / cw); filas = Math.ceil(H / ch);
+    pxW = W; pxH = H;
+    cv.width = W; cv.height = H;
+    imagen = ctx.createImageData(W, H); buf32 = new Uint32Array(imagen.data.buffer);
+    muestra.width = cols; muestra.height = filas;
+    mctx.imageSmoothingEnabled = true; mctx.imageSmoothingQuality = 'high';
+    prepararCaracteres();
+  }
+  function dibujar() {
+    buf32.fill(0xff000000);
+    if (vid.videoWidth) {
+      // el vídeo entero dentro de la salida (sin recortar), centrado
+      const ar = vid.videoWidth / vid.videoHeight, arS = (cols * cw) / (filas * ch);
+      let dw = cols, dh = filas;
+      if (ar > arS) dh = cols * cw / ar / ch; else dw = filas * ch * ar / cw;
+      mctx.fillStyle = '#000'; mctx.fillRect(0, 0, cols, filas);
+      mctx.drawImage(vid, (cols - dw) / 2, (filas - dh) / 2, dw, dh);
+      const px = mctx.getImageData(0, 0, cols, filas).data;
+      const { con, gam, sat: S, bri: BMIN, umb } = P;
+      for (let y = 0; y < filas; y++) {
+        for (let x = 0; x < cols; x++) {
+          const i = (y * cols + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
+          const l0 = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          const tono = Math.pow(clamp((l0 - umb) * con), gam);
+          const glifo = LUT[(tono * 255) | 0];
+          if (glifo === 0) continue;
+          const gris = l0 * 255;
+          let r2 = clamp(gris + (r - gris) * S, 0, 255), g2 = clamp(gris + (g - gris) * S, 0, 255), b2 = clamp(gris + (b - gris) * S, 0, 255);
+          const k = 255 / Math.max(r2, g2, b2, 1) * (BMIN + (1 - BMIN) * tono);
+          r2 = Math.min(255, r2 * k); g2 = Math.min(255, g2 * k); b2 = Math.min(255, b2 * k);
+          const m = mascaras[glifo], x0 = x * cw, y0 = y * ch; let mi = 0;
+          for (let yy = 0; yy < ch; yy++) {
+            const yp = y0 + yy; if (yp >= pxH) break;
+            let o = yp * pxW + x0;
+            for (let xx = 0; xx < cw; xx++, mi++, o++) {
+              const a = m[mi]; if (a === 0 || x0 + xx >= pxW) continue;
+              const f = a / 255;
+              buf32[o] = 0xff000000 | ((b2 * f) << 16) | ((g2 * f) << 8) | (r2 * f);
+            }
+          }
+        }
+      }
+    }
+    ctx.putImageData(imagen, 0, 0);
+  }
+  function bucle() { dibujar(); if (!vid.paused && !vid.ended) requestAnimationFrame(bucle); }
+  function estado(t) { $('estado').textContent = t; }
+
+  $('archivo').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    nombre = f.name.replace(/\.[^.]+$/, '');
+    vid.src = URL.createObjectURL(f); vid.load();
+    estado('Cargando…');
+  });
+  vid.addEventListener('loadeddata', () => {
+    ['play', 'grabar', 'foto'].forEach(id => $(id).disabled = false);
+    vid.currentTime = 0; dibujar();
+    estado(`${nombre}: ${vid.videoWidth}×${vid.videoHeight}, ${vid.duration.toFixed(1)} s`);
+  });
+  vid.addEventListener('seeked', dibujar);
+  vid.addEventListener('play', () => { $('play').textContent = '❚❚ Pausa'; bucle(); });
+  vid.addEventListener('pause', () => { $('play').textContent = '▶ Reproducir'; });
+  vid.addEventListener('ended', () => { $('play').textContent = '▶ Reproducir'; if (grabador) parar(); });
+  $('play').addEventListener('click', () => { vid.paused ? vid.play() : vid.pause(); });
+
+  function parar() { if (grabador && grabador.state !== 'inactive') grabador.stop(); }
+  $('grabar').addEventListener('click', () => {
+    if (grabador) { vid.pause(); parar(); return; }
+    if (!window.MediaRecorder) { estado('Este navegador no puede grabar.'); return; }
+    const pista = cv.captureStream(30);
+    try {                                                                // el sonido del vídeo, si el navegador lo deja
+      const s = vid.captureStream ? vid.captureStream() : vid.mozCaptureStream && vid.mozCaptureStream();
+      if (s) s.getAudioTracks().forEach(t => pista.addTrack(t));
+    } catch (e) {}
+    const tipo = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    grabador = new MediaRecorder(pista, tipo ? { mimeType: tipo, videoBitsPerSecond: 12e6 } : {});
+    trozos = [];
+    grabador.ondataavailable = (e) => { if (e.data.size) trozos.push(e.data); };
+    grabador.onstop = () => {
+      const blob = new Blob(trozos, { type: 'video/webm' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre + '-ascii.webm'; a.click();
+      grabador = null; $('grabar').textContent = '● Grabar'; estado('Grabación guardada: ' + nombre + '-ascii.webm');
+    };
+    vid.currentTime = 0;
+    vid.addEventListener('seeked', function una() {
+      vid.removeEventListener('seeked', una);
+      grabador.start(); vid.play();
+      $('grabar').textContent = '■ Parar'; estado('Grabando desde el principio… (se para solo al acabar el vídeo)');
+    });
+  });
+  $('foto').addEventListener('click', () => {
+    dibujar();
+    cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre + '-ascii.png'; a.click(); });
+  });
+  ['col', 'con', 'gam', 'sat', 'bri', 'umb', 'tam'].forEach(id => $(id).addEventListener('input', () => {
+    leer(); if (id === 'col' || id === 'tam') medir(); dibujar();
+  }));
+  leer(); medir(); dibujar();
+})();
+</script>
+</body>
+</html>
