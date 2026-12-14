@@ -453,6 +453,22 @@
   #hoja.listo .hj-texto { opacity: 1; transition: opacity .4s steps(4, end); }
   #hoja .hj-texto p { margin: 0; }
   #hoja .hj-hueco { height: calc(var(--c) * 16); }
+  /* La carta tiene varias páginas: en todas menos la última hay una flechita abajo que gira el papel; "Si" y "Non" solo salen en la última */
+  #hoja:not(.ultima) .hj-hueco, #hoja:not(.ultima) .hj-resp { display: none; }
+  #hoja .hj-papel { transition: transform .24s steps(4, end); transform-origin: 50% 50%; }
+  #hoja .hj-papel.girando { transform: scaleX(0); pointer-events: none; }
+  #hoja .hj-medida { visibility: hidden; opacity: 0; pointer-events: none; }
+  #hoja .hj-sig {
+    position: absolute; left: 50%; bottom: calc(var(--c) * 20); width: calc(var(--c) * 36); height: calc(var(--c) * 26);
+    margin-left: calc(var(--c) * -18); padding: 0; border: 0; background: none; cursor: pointer; opacity: 0;
+    display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+  }
+  #hoja.listo .hj-sig { opacity: 1; transition: opacity .4s steps(4, end); }
+  #hoja.ultima .hj-sig, #hoja.final .hj-sig { display: none; }
+  #hoja .hj-sig svg { width: calc(var(--c) * 22); height: calc(var(--c) * 14); display: block; shape-rendering: crispEdges; image-rendering: pixelated; animation: flechaBota 1s steps(1, end) infinite; }
+  #hoja .hj-sig:focus-visible { outline: calc(var(--c) * 1) solid #c653ff; outline-offset: calc(var(--c) * 2); }
+  @keyframes flechaBota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--c) * 3)); } }
+  @media (pointer: coarse) { #hoja .hj-sig::before { content: ""; position: absolute; inset: -10px; } }
   #hoja .hj-resp { display: flex; align-items: center; justify-content: center; gap: calc(var(--c) * 14); height: calc(var(--c) * 32); padding-right: calc(var(--c) * 2); }   /* centrados en la hoja (contando la sombra de los botones) */
   /* "Si" y "Non": remarcados con un borde de tinta y una sombra dura; se pueden pulsar, de momento no hacen nada */
   #hoja .resp {
@@ -604,6 +620,7 @@
         <div class="hj-hueco"></div>
         <div class="hj-resp"><button type="button" class="resp" data-resp="si">Si</button><button type="button" class="resp" data-resp="non">Non</button></div>
       </div>
+      <button type="button" class="hj-sig" aria-label="Pasar la página"><svg viewBox="0 0 11 7" aria-hidden="true"><path fill="#1d2350" d="M0 0h2v1h1v1h1v1h1v1h1V3h1V2h1V1h1V0h2v1h-1v1h-1v1h-1v1H8v1H7v1H4V6H3V5H2V4H1V3H0z"/></svg></button>
       <canvas class="hj-polvo" aria-hidden="true"></canvas>
     </div>
   </div>
@@ -1700,13 +1717,50 @@ window.__IMAGEN_HABITACION_CARA_CARTA_GATO = "data:image/jpeg;base64,/9j/4AAQSkZ
   const notaCaja = document.getElementById('nota');
   const notaPapel = notaCaja.querySelector('.papel');
   document.getElementById('texto-nota').textContent = CFG.TEXTO_NOTA;
-  {                                                                                  // la carta: un párrafo por cada bloque de text/carta.js (separados por una línea en blanco)
-    const hueco = document.querySelector('#hoja .hj-hueco');
-    T('carta').split(/\n\s*\n/).forEach(par => {
-      const el = document.createElement('p'); el.textContent = par.replace(/\s*\n\s*/g, ' ').trim();
-      if (el.textContent) hueco.before(el);
-    });
+  // La carta: un párrafo por cada bloque de text/carta.js (separados por una línea en blanco). Si no cabe en una hoja, se reparte en páginas
+  // (se mide con la letra real al abrirla) y se pasa de una a otra con la flechita, que gira el papel. "Si" y "Non" salen en la última página.
+  const cartaParrafos = T('carta').split(/\n\s*\n/).map(x => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+  let cartaPaginas = null, cartaPag = 0, cartaGirando = false;
+  const CARTA_LINEAS = 19, CARTA_LINEAS_ULTIMA = 18;     // líneas de 16 casillas que caben en una página, y en la última (que lleva también los botones)
+  function paginarCarta() {
+    if (cartaPaginas) return;
+    const hp = document.querySelector('#hoja .hj-papel'), c = parseFloat(getComputedStyle(document.getElementById('hoja')).getPropertyValue('--c')) || 3;
+    const palabras = []; cartaParrafos.forEach((t, i) => t.split(' ').forEach(w => palabras.push({ w, i })));
+    const med = document.createElement('div'); med.className = 'hj-texto hj-medida'; hp.appendChild(med);
+    const cuantas = (ini, lineas) => {                   // cuántas palabras, desde ini, caben en esa cantidad de líneas
+      let n = 0, par = -1, el = null; med.textContent = '';
+      for (let k = ini; k < palabras.length; k++) {
+        const { w, i } = palabras[k];
+        if (i !== par) { el = document.createElement('p'); med.appendChild(el); par = i; el.textContent = w; } else el.textContent += ' ' + w;
+        if (med.offsetHeight > lineas * 16 * c + 1) { if (el.textContent === w) med.removeChild(el); else el.textContent = el.textContent.slice(0, -(w.length + 1)); return Math.max(n, 1); }
+        n++;
+      }
+      return n;
+    };
+    const paginas = []; let pos = 0;
+    while (pos < palabras.length) {
+      let n = cuantas(pos, CARTA_LINEAS);
+      if (pos + n >= palabras.length) { const m2 = cuantas(pos, CARTA_LINEAS_ULTIMA); if (pos + m2 < palabras.length) n = m2; }
+      const pag = []; palabras.slice(pos, pos + n).forEach(({ w, i }) => { if (pag.length && pag[pag.length - 1].i === i) pag[pag.length - 1].t += ' ' + w; else pag.push({ i, t: w }); });
+      paginas.push(pag.map(x => x.t)); pos += n;
+    }
+    hp.removeChild(med);
+    cartaPaginas = paginas.length ? paginas : [[]];
   }
+  function pintarPaginaCarta(n) {
+    const hoja = document.getElementById('hoja'), hueco = hoja.querySelector('.hj-hueco');
+    hoja.querySelectorAll('.hj-texto p').forEach(p => p.remove());
+    cartaPag = n; (cartaPaginas[n] || []).forEach(t => { const el = document.createElement('p'); el.textContent = t; hueco.before(el); });
+    hoja.classList.toggle('ultima', n >= cartaPaginas.length - 1);
+  }
+  function pasarPaginaCarta() {                          // el papel se gira (se queda de canto), cambia la página y vuelve a abrirse
+    if (cartaGirando || !cartaPaginas || cartaPag >= cartaPaginas.length - 1) return;
+    cartaGirando = true;
+    const hp = document.querySelector('#hoja .hj-papel'); hp.classList.add('girando');
+    setTimeout(() => { pintarPaginaCarta(cartaPag + 1); document.querySelector('#hoja .hj-scroll').scrollTop = 0; hp.classList.remove('girando'); window.dispatchEvent(new CustomEvent('accion:carta-pagina')); }, 260);
+    setTimeout(() => { cartaGirando = false; }, 560);
+  }
+  document.querySelector('#hoja .hj-sig').addEventListener('click', pasarPaginaCarta);
   notaCaja.style.setProperty('--c', casillaNota() + 'px');
 
   // "Ver a nota": el texto y el botón se desvanecen y aparece la nota de papel
@@ -1999,6 +2053,7 @@ window.__IMAGEN_HABITACION_CARA_CARTA_GATO = "data:image/jpeg;base64,/9j/4AAQSkZ
       hojaEl.style.setProperty('--c', c + 'px'); hp.style.marginTop = m + 'px'; hp.style.left = '0px';
     }, 220 * (i + 1)));
     setTimeout(() => {
+      paginarCarta(); pintarPaginaCarta(0);                    // se reparte el texto en páginas, ya con el papel a su tamaño
       hojaEl.classList.add('listo');                           // aparece el texto
       sobreEl.classList.remove('visible');
       hojaEl.classList.remove('instante');
